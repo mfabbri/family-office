@@ -12,6 +12,12 @@ reports/*
 exports/*
 backups/*
 spreadsheets/*
+# Local analysis dependencies, reproduction helpers and private bank review rules
+.analysis-deps/
+planning/analyze-updated-intake-20261128.py
+planning/reconcile-and-simulate-20261128.py
+planning/simulate-primary-exit-20261128.py
+rules/bank-expense-review.rules.json
 !**/.gitkeep
 !assumptions/*.template.json
 !config/*.template.json
