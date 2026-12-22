@@ -21,3 +21,6 @@ family-office-workspace/.security/
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+# Local test-run output
+family-office-engine/.codex-b-g-suite.log
