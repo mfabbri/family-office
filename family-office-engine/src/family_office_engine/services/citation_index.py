@@ -11,7 +11,7 @@ CATALOG_SCHEMA_VERSION = "knowledge-citation-catalog/v1"
 INDEX_SCHEMA_VERSION = "citation-index/v1"
 SEARCH_SCHEMA_VERSION = "citation-search/v1"
 
-SUPPORTED_AUTHORITY_LEVELS = {"primary_law", "binding_case_law", "official_guidance", "institutional_guidance"}
+SUPPORTED_AUTHORITY_LEVELS = {"primary_law", "implementing_regulation", "binding_case_law", "official_guidance", "institutional_guidance"}
 SUPPORTED_SOURCE_STATUSES = {"active", "abrogated", "superseded", "withdrawn"}
 
 
@@ -383,7 +383,7 @@ def _temporal_status(citation: dict[str, Any], as_of_date: str) -> str:
 
 
 def _authority_rank(authority_level: str) -> int:
-    return {"primary_law": 3, "binding_case_law": 3, "official_guidance": 2, "institutional_guidance": 1}.get(authority_level, 0)
+    return {"primary_law": 3, "binding_case_law": 3, "implementing_regulation": 3, "official_guidance": 2, "institutional_guidance": 1}.get(authority_level, 0)
 
 
 def _validate_duplicate_compatibility(existing: dict[str, Any], duplicate: dict[str, Any]) -> None:

@@ -1,3 +1,15 @@
+## Stato corrente - V4.21c (2027-01-01)
+
+V4.21b è `done` con GO indipendente sul manifest exact-hash `9f953b08fb050af18530f1f2a0e9a77af46f2ab307a068b549df5dca8cbf8055`; nessun pack 2027 è attivo. V4.21c è `in_progress`: il ramo lordo è solo diagnostico e non pubblica una data sostenibile non qualificata; spesa/asset mancanti o marcati unknown bloccano i calcoli e restano null. Il review tecnico bounded ha dato PASS sul fix dei gap globali, ma non chiude l'incremento. L'architetto conferma che oggi non esiste un percorso utilizzabile per flussi pensionistici netti documentati. Il prossimo lavoro tecnico delimitato è introdurre un flusso netto opzionale con nucleo/membro e ID prestazione, importo annuale EUR esplicitamente netto, anno e periodo esatto, riferimento fonte e SHA-256 verificabile; confrontarlo solo con spesa dichiarata su base netta, copertura annuale completa e senza proroga o carry-forward. Flussi lordi, periodi parziali, fonti non verificabili, membri discordanti e duplicati devono restare gap e non produrre una data. Il lordo della stessa prestazione resta diagnostico e non si somma al netto.
+
+La selezione CLI delle fonti ha lasciato intenzionalmente non associato il payroll aggregato al coniuge: l'utente ha scelto di mantenere aperto il gap perché il file non identifica i record per persona. Ultimo `fo planning work-exit build`: `blocked_missing_inputs`, una candidata, tre gap; nessun importo derivato o data sostenibile. Il dettaglio personale resta nel workspace.
+
+## ID e titolo
+V4.21c - Simulazione di uscita con flussi fiscali dichiarati
+
+## Stato
+`in_progress`
+
 # Current Next Increment
 
 > Checkpoint commit 2026-11-28: review tecnica v0.5 PASS sui due finding transitori; V4.14 resta `blocked` per il percorso numerico UE di produzione. Il tentativo di authoring UE e interrotto senza nuovi artefatti o approvazione. Ripresa delimitata: `roadmap/v4.14-eu-production-path.md`.
@@ -1917,10 +1929,10 @@ Checkpoint di handoff V4B->V5. V4.20 si e chiuso sul gate Windows `20261121-2207
 V5.3 non viene riaperto: il catalogo tassonomico e i tre tool V4.19 sono stati integrati e testati; tutti gli incrementi V5, incluso V5.12a, sono gia `done`. La roadmap V6 resta `deferred` e i suoi incrementi elencati sono anch'essi gia completati. Non c'e un incremento funzionale aperto da selezionare; prima di proseguire serve una nuova voce di roadmap approvata con obiettivo e dipendenze esplicite.
 
 ## ID e titolo
-V4.14 - Entitlement-driven pension timeline IT/ES/EU
+V4.21b - Regole versionate 2027 e gate normativo
 
 ## Stato
-`done`
+`in_progress`
 
 Chiusura2026-11-28: gate integrato originale V4.14 GO indipendente sul manifest858022291aaa6c68ba817905060371748fb7c028a5b57f01bfb3bc36ffccd49a,58/58hashiniziali/finali;runnerWindowscorrente20261128-134901-3b653088:Engine1102/Rules6/citazioni7,zero failure/error/skip. Nessuna fonte,Rules o runtime modificati per chiudere. I checkpoint datati seguenti restano storico.
 
@@ -1974,3 +1986,26 @@ Il gate originale indipendente e la suite completa corrente sono superati. Manif
 Tutti i97incrementi V4B sono done. V5 e gia done per tutti i23item;V6 resta deferred e tutti i33item elencati sono done. Nessun incremento nuovo e selezionabile:V4B rimane in_progress soltanto come checkpoint operativo completato per l'invariante del selettore di una sola roadmap attiva. Serve una nuova voce o transizione esplicita con obiettivo e dipendenze,senza riaprire item completati.
 
 Limiti conservati:percorso numerico ES/IT ordinario di dicembre2026 come scenario_projection,con prove INSS/INPS e fattori INE storici verificati;date e diritti amministrativi richiedono prova distinta. La scelta CANDIDATO e il messaggio legacy not_implemented nel plan senza input preparato conservano le etichette storiche;il comando guidato e il plan con input preparato raggiungono il rapporto integrato verificato.
+
+### Verifica ripresa 2026-12-22
+
+Audit roadmap OK: V4.14 done, audit_due=false. V4B 97/97 done, V5 23/23 done, V6 deferred con 33/33 done. Nessun successore autorizzato o predecessore incompleto da riprendere. Selezione terminata senza nuovi incrementi o deleghe. Resta necessaria una nuova voce o transizione esplicita con obiettivo e dipendenze.
+
+## Nuova roadmap autorizzata — V4C, 2027-01-01
+
+L'utente ha autorizzato una nuova estensione in tre incrementi consecutivi dopo il checkpoint V4B completato. V4C non riapre V4.14 e non cambia i verdetti storici.
+
+## ID e titolo
+V4.21a — Ricognizione fonti ufficiali e perimetro di simulazione
+
+## Stato
+`done`
+
+### Esito e prossimo passo
+Le fonti ufficiali attestano nuovi coefficienti INPS con decorrenza 2027-01-01 e nuovi scaglioni IRPEF nazionali per il solo 2027. Il rule pack teorico INPS in uso termina il 2026-12-31. Il servizio work-exit usa flussi pensionistici lordi e dichiara di non calcolare imposte o pensioni nette. La ricognizione e la sequenza dei tre incrementi sono in `roadmap/roadmap-v4c-retirement-readiness-2027.md`.
+
+Prossimo incremento: V4.21b, Knowledge e Rules 2027, test sintetici e review normativa indipendente sul bundle esatto. I pack candidati non vanno attivati prima del gate.
+
+Checkpoint V4.21b: candidati Knowledge/Rules preparati; 14 test mirati passano; citation index aggiornato senza nuovi gap relativi ai documenti 2027. Il gate normativo indipendente resta aperto. Manifest in `roadmap/v4.21b-review-manifest.md`; rigenerare l'hash del manifest dopo ogni correzione editoriale e prima di consegnarlo al reviewer.
+
+Transizione roadmap: V4B è `done`; V4C è l'unica roadmap `in_progress`.

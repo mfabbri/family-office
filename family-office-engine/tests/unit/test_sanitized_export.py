@@ -1,7 +1,5 @@
 import hashlib
 import json
-import os
-import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -109,27 +107,18 @@ class SanitizedExportTest(unittest.TestCase):
                 build_sanitized_export(project, workspace, workspace / "exports/package.zip")
             build_sanitized_export(project, workspace, workspace / "exports/package.zip", overwrite=True)
 
-    def test_symlink_to_workspace_is_excluded(self):
+    def test_symlink_to_workspace_is_excluded_without_os_link_privileges(self):
         with tempfile.TemporaryDirectory() as folder:
             root, workspace = _layout(Path(folder))
             link = root / "family-office-engine/src"
-            link.parent.mkdir(parents=True)
-            if os.name == "nt":
-                command = (
-                    "$ErrorActionPreference = 'Stop'; "
-                    f"New-Item -ItemType Junction -Path '{str(link).replace(chr(39), chr(39) * 2)}' "
-                    f"-Target '{str(workspace).replace(chr(39), chr(39) * 2)}' | Out-Null"
-                )
-                completed = subprocess.run(
-                    ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
-            else:
-                link.symlink_to(workspace, target_is_directory=True)
-            result = build_sanitized_export(root, workspace, workspace / "exports/package.zip")
+            link.mkdir(parents=True)
+            original_is_symlink = Path.is_symlink
+
+            def mark_link(path: Path) -> bool:
+                return path == link or original_is_symlink(path)
+
+            with patch.object(Path, "is_symlink", mark_link):
+                result = build_sanitized_export(root, workspace, workspace / "exports/package.zip")
             self.assertEqual(1, result["counts"]["excluded_by_reason"]["symlink"])
 
     def test_cli_reports_safe_operator_summary(self):

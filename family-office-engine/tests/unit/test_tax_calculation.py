@@ -1,10 +1,13 @@
 import json
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 from family_office_engine.services.tax_calculation import (
     TaxCalculationError,
+    _calculate_progressive_tax,
+    _find_rule_for_year,
     calculate_tax,
     load_rule_pack,
 )
@@ -12,6 +15,7 @@ from family_office_engine.services.tax_calculation import (
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 ITALY_2026_RULE_PACK = REPOSITORY_ROOT / "family-office-rules" / "italy" / "2026" / "irpef-national.json"
 ITALY_2025_RULE_PACK = REPOSITORY_ROOT / "family-office-rules" / "italy" / "2025" / "irpef-national.json"
+ITALY_2027_RULE_PACK = REPOSITORY_ROOT / "family-office-rules" / "italy" / "2027" / "irpef-national.json"
 
 
 SYNTHETIC_RULE_PACK = {
@@ -37,6 +41,34 @@ SYNTHETIC_RULE_PACK = {
 
 
 class TaxCalculationTest(unittest.TestCase):
+    def test_candidate_italy_2027_irpef_thresholds(self):
+        candidate = load_rule_pack(ITALY_2027_RULE_PACK)
+        rule = _find_rule_for_year(candidate, 2027)
+        self.assertIsNotNone(rule)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            at_first_threshold = _calculate_progressive_tax(rule, Decimal("28000.00"), candidate)
+            above_first_threshold = _calculate_progressive_tax(rule, Decimal("28001.00"), candidate)
+            at_second_threshold = _calculate_progressive_tax(rule, Decimal("55000.00"), candidate)
+            above_second_threshold = _calculate_progressive_tax(rule, Decimal("55001.00"), candidate)
+            at_sixty_thousand = _calculate_progressive_tax(rule, Decimal("60000.00"), candidate)
+
+            self.assertEqual(at_first_threshold["tax_due"], "6440.00")
+            self.assertEqual(above_first_threshold["tax_due"], "6440.33")
+            self.assertEqual(at_second_threshold["tax_due"], "15350.00")
+            self.assertEqual(above_second_threshold["tax_due"], "15350.43")
+            self.assertEqual(at_sixty_thousand["tax_due"], "17500.00")
+            self.assertIsNone(_find_rule_for_year(candidate, 2026))
+            self.assertIsNone(_find_rule_for_year(candidate, 2028))
+
+    def test_public_tax_entry_point_blocks_unapproved_candidate_pack(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            result = calculate_tax(ITALY_2027_RULE_PACK, 2027, "IT", "60000.00", Path(tmp_dir) / "tax.json")
+
+            self.assertEqual(result["status"], "blocked_unapproved_rule_pack")
+            self.assertIsNone(result["result"])
+            self.assertEqual(result["data_gaps"][0]["code"], "tax_rule_pack_not_approved")
+
     def test_calculate_tax_uses_italy_2026_irpef_rule_pack(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             output_path = Path(tmp_dir) / "tax-calculation.snapshot.json"

@@ -11,9 +11,10 @@ Questo documento è il punto di ingresso unico per la pianificazione del progett
 | 2 | `roadmap-v2.md` | Cashflow, fiscalità, RITA e successione V1 | `done` |
 | 3 | `roadmap-v3-decision-core.md` | Modello decisionale spiegabile | `done` |
 | 4 | `roadmap-v4-wealth-planning.md` | Pianificazione patrimoniale multi-obiettivo | `done` |
-| 5 | `roadmap-v4b-work-transition.md` | Transizione graduale dal lavoro e ponte pensionistico | `in_progress` |
+| 5 | `roadmap-v4b-work-transition.md` | Transizione graduale dal lavoro e ponte pensionistico | `done` |
 | 6 | `roadmap-v5-ai-orchestration.md` | Orchestrazione AI sopra strumenti deterministici | `done` |
 | 7 | `roadmap-v6-operations-compliance.md` | Esercizio continuo, sicurezza e compliance | `deferred` |
+| 8 | `roadmap-v4c-retirement-readiness-2027.md` | Aggiornamento normativo e preparazione della simulazione di uscita dal lavoro | `in_progress` |
 
 Checkpoint finale2026-11-28: V4.14 e `done` dopo gate originale integrato GO e suite Windows corrente1102Engine/6Rules/7citazioni,tutti0failure/error/skip. Tutti i97incrementi V4B sono `done`;V4B rimane `in_progress` soltanto come checkpoint operativo completato,per mantenere l'invariante di una sola roadmap attiva. Non resta un incremento funzionale autorizzato da selezionare. V5 resta `done` con tutti i23item completati;V6 resta `deferred` con tutti i33item elencati gia completati. Non riaprire item done o inventare un successore:serve una nuova voce o transizione esplicita con obiettivo e dipendenze.
 

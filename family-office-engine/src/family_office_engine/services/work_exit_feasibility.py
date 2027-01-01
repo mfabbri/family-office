@@ -36,6 +36,8 @@ def build_work_exit_feasibility(
 ) -> dict[str, Any]:
     data = _read_json(input_path, "work-exit feasibility input")
     rule_pack = _load_rule_pack(rule_pack_path)
+    if str(rule_pack.get("status", "")).startswith("candidate_"):
+        raise WorkExitFeasibilityError("Candidate INPS rule packs are not approved for work-exit calculations.")
     if data.get("schema_version") != INPUT_SCHEMA_VERSION:
         raise WorkExitFeasibilityError(f"Unsupported work-exit feasibility input schema: {data.get('schema_version')}")
 
@@ -49,21 +51,24 @@ def build_work_exit_feasibility(
         "lifecycle_expenses": _load_optional_snapshot(lifecycle_expenses_snapshot_path, "lifecycle-expenses/v1", sources, "lifecycle_expenses"),
     }
 
-    data_gaps: list[dict[str, Any]] = []
     as_of_date = _required_date(data.get("as_of_date"), "as_of_date")
     candidates = _candidate_dates(data)
     adults = data.get("adults")
     if not isinstance(adults, list) or not adults:
         raise WorkExitFeasibilityError("adults must contain at least one household adult")
     constraints = data.get("sustainability_constraints") if isinstance(data.get("sustainability_constraints"), dict) else {}
+    data_gaps = _active_input_data_gaps(data, adults, constraints)
+    data_gaps.extend(_missing_pension_input_gaps(adults, optional))
     annual_spending = _annual_spending(data, optional["lifecycle_expenses"], data_gaps)
     horizon_years = _positive_int(constraints.get("horizon_years", data.get("horizon_years", 35)), "horizon_years")
     min_terminal_assets = _decimal(constraints.get("minimum_terminal_assets", "0"), "minimum_terminal_assets")
     bridge_assets = _bridge_assets(data, optional["net_worth"], optional["liquidity_plan"], data_gaps)
 
-    evaluated = []
-    for candidate in candidates:
-        evaluated.append(
+    global_blockers = [gap for gap in data_gaps if gap.get("blocking")]
+    if global_blockers:
+        evaluated = [_blocked_work_exit_candidate(candidate, global_blockers) for candidate in candidates]
+    else:
+        evaluated = [
             _evaluate_candidate(
                 candidate,
                 as_of_date,
@@ -75,12 +80,27 @@ def build_work_exit_feasibility(
                 min_terminal_assets,
                 bridge_assets,
             )
-        )
+            for candidate in candidates
+        ]
 
     first = next((item for item in evaluated if item["status"] == "sustainable"), None)
+    gross_pension_scenarios = any(item["gross_pension_streams"] for item in evaluated)
+    if gross_pension_scenarios:
+        data_gaps.append({
+            "code": "work_exit_gross_to_net_tax_not_modeled",
+            "blocking": False,
+            "message": "Gross pension streams are compared with household spending without a complete net tax calculation; dates remain scenario projections.",
+        })
+        for item in evaluated:
+            item["scenario_sustainability_status"] = item["status"]
+            item["status"] = "scenario_projection"
     data_gaps.extend(_household_level_gaps(adults, optional))
-    data_gaps.extend(gap for item in evaluated for gap in item["data_gaps"] if gap.get("blocking"))
-    status = "complete" if first and not data_gaps else "partial" if first else "blocked_no_sustainable_date"
+    for item in evaluated:
+        for gap in item["data_gaps"]:
+            if gap.get("blocking") and gap not in data_gaps:
+                data_gaps.append(gap)
+    blocking_gap = any(gap.get("blocking") for gap in data_gaps)
+    status = "blocked_missing_inputs" if blocking_gap else "partial" if gross_pension_scenarios else "complete" if first and not data_gaps else "partial" if first else "blocked_no_sustainable_date"
     core = {
         "household_id": data.get("household_id"),
         "as_of_date": as_of_date.isoformat(),
@@ -92,7 +112,22 @@ def build_work_exit_feasibility(
         "sources": sources,
         "rule_pack": _public_rule_pack(rule_pack, rule_pack_path),
         "adult_count": len(adults),
-        "first_sustainable_exit_date": first["candidate_date"] if first else None,
+        "first_sustainable_exit_date": first["candidate_date"] if first and not gross_pension_scenarios else None,
+        "scenario_projection": ({
+            "status": "scenario_projection",
+            "gross_basis_first_candidate_date": first["candidate_date"] if first else None,
+            "qualification": "Gross pension compared with spending; net tax and household net flows are not fully modeled.",
+            "assumptions": {
+                "annual_household_spending_need": _money(annual_spending),
+                "spending_basis": "declared_basis_not_tax_reconciled",
+                "pension_stream_basis": "gross",
+            },
+            "tax_assessment": {
+                "status": "not_assessed",
+                "candidate_tax_years": sorted({int(item["candidate_date"][:4]) for item in evaluated}),
+                "reason": "Taxable income and complete net pension flows are not available in this work-exit contract.",
+            },
+        } if gross_pension_scenarios else None),
         "candidate_dates": evaluated,
         "discarded_dates": [
             {
@@ -101,7 +136,7 @@ def build_work_exit_feasibility(
                 "terminal_assets": item["sustainability"]["terminal_assets"],
             }
             for item in evaluated
-            if item["status"] != "sustainable"
+            if item.get("scenario_sustainability_status", item["status"]) != "sustainable"
         ],
         "data_gaps": data_gaps,
     }
@@ -116,6 +151,7 @@ def build_work_exit_feasibility(
         },
         "notes": (
             "Work-exit feasibility searches explicit candidate dates and composes separated gross pension streams. "
+            "A gross pension/spending comparison is scenario-only and never establishes a sustainable exit date. "
             "Internal INPS estimates are contributory planning estimates, not official INPS decisions. No tax, net "
             "pension, administrative eligibility, investment recommendation or LLM calculation is performed."
         ),
@@ -173,8 +209,86 @@ def _evaluate_candidate(
     }
 
 
+def _blocked_work_exit_candidate(candidate: date, gaps: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "candidate_date": candidate.isoformat(),
+        "status": "blocked_missing_inputs",
+        "inps_theoretical_pensions": [],
+        "gross_pension_streams": [],
+        "household_gross_annual_pension_by_source": [],
+        "sustainability": {
+            "initial_bridge_assets": None,
+            "annual_spending_need": None,
+            "terminal_assets": None,
+            "depleted_before_horizon": None,
+            "depletion_year": None,
+            "annual_cashflows": [],
+        },
+        "failure_reasons": ["blocking_household_input_gaps"],
+        "data_gaps": [dict(gap) for gap in gaps],
+    }
+
+
+def _active_input_data_gaps(data: dict[str, Any], adults: list[Any], constraints: dict[str, Any]) -> list[dict[str, Any]]:
+    raw_gaps = data.get("data_gaps", [])
+    if not isinstance(raw_gaps, list):
+        raise WorkExitFeasibilityError("data_gaps must be a list when provided")
+    by_role = {item.get("role"): item for item in adults if isinstance(item, dict)}
+    active = []
+    for raw in raw_gaps:
+        if not isinstance(raw, dict) or not isinstance(raw.get("code"), str):
+            raise WorkExitFeasibilityError("each data_gaps item must be an object with a code")
+        code = raw["code"]
+        if code == "missing_primary_inps_contributory_estimate" and _has_declared_estimate(by_role.get("primary", {})):
+            continue
+        if code == "missing_spouse_inps_contributory_estimate" and _has_declared_estimate(by_role.get("spouse", {})):
+            continue
+        if code == "missing_spouse_pension_stream" and by_role.get("spouse", {}).get("declared_pension_streams"):
+            continue
+        if code == "unknown_annual_spending_need" and _has_positive_value(constraints.get("annual_spending_need")):
+            continue
+        if code == "unknown_available_bridge_assets" and _has_positive_value(constraints.get("available_bridge_assets")):
+            continue
+        gap = dict(raw)
+        gap["blocking"] = raw.get("blocking", True)
+        active.append(gap)
+    return active
+
+
+def _missing_pension_input_gaps(adults: list[Any], optional: dict[str, Any]) -> list[dict[str, Any]]:
+    gaps = []
+    if optional.get("pension_income") is not None:
+        return gaps
+    for adult in adults:
+        if not isinstance(adult, dict):
+            continue
+        if adult.get("role") == "spouse" and not adult.get("declared_pension_streams") and not _has_declared_estimate(adult):
+            gap = {"code": "missing_spouse_pension_stream", "person_id": adult.get("person_id"), "blocking": True}
+            if gap not in gaps:
+                gaps.append(gap)
+    return gaps
+
+
+def _has_positive_value(value: Any) -> bool:
+    if value in (None, ""):
+        return False
+    try:
+        return _decimal(value, "declared value") > 0
+    except WorkExitFeasibilityError:
+        return False
+
+
+def _has_declared_estimate(adult: dict[str, Any]) -> bool:
+    estimate = adult.get("inps_contributory_estimate")
+    return isinstance(estimate, dict) and estimate.get("calculation_scope") in {"contributory_only", "post_1995_contributory_quota"} and estimate.get("historical_montante") not in (None, "")
+
+
 def project_inps_for_adult(adult: dict[str, Any], candidate: date, rule_pack: dict[str, Any]) -> dict[str, Any]:
     """Apply the work-exit contribution kernel to a declared planning candidate."""
+    if str(rule_pack.get("status", "")).startswith("candidate_"):
+        return _blocked_inps(adult["person_id"], candidate, [
+            {"code": "candidate_inps_rule_pack_not_approved", "person_id": adult["person_id"], "blocking": True},
+        ])
     if candidate.isoformat() < rule_pack["valid_from"]:
         return _blocked_inps(adult["person_id"], candidate, [
             {"code": "candidate_date_not_covered_by_inps_rule_pack", "blocking": True},
@@ -635,20 +749,29 @@ def _load_rule_pack(path: Path) -> dict[str, Any]:
 
 def _coefficient(rule_pack: dict[str, Any], age: int, candidate: date, gaps: list[dict[str, Any]], person_id: str) -> Decimal | None:
     values = rule_pack["transformation_coefficients"]["official_period"]["values_by_age"]
-    key = str(max(min(age, max(int(item) for item in values)), min(int(item) for item in values)))
     if str(age) not in values:
-        gaps.append({"code": "transformation_age_clamped_to_rule_table", "person_id": person_id, "age": age, "used_age": int(key)})
+        gaps.append({"code": "transformation_age_outside_rule_table", "person_id": person_id, "age": age, "blocking": True})
+        return None
+    if candidate.isoformat() < rule_pack["valid_from"]:
+        gaps.append({"code": "candidate_before_inps_rule_validity", "person_id": person_id, "candidate_date": candidate.isoformat(), "valid_from": rule_pack["valid_from"], "blocking": True})
+        return None
     if candidate.isoformat() > rule_pack["valid_to"]:
         projection = rule_pack["planning_projection"]
         if not (projection["valid_from"] <= candidate.isoformat() <= projection["valid_to"]):
             gaps.append({"code": "candidate_date_not_covered_by_inps_rule_pack", "person_id": person_id, "blocking": True})
             return None
         gaps.append({"code": "future_inps_rules_are_planning_projection", "person_id": person_id, "blocking": False})
-    return _decimal(values[key], "transformation coefficient")
+    return _decimal(values[str(age)], "transformation coefficient")
 
 
 def _projection_status(rule_pack: dict[str, Any], candidate: date) -> str:
-    return "official_encoded_period" if candidate.isoformat() <= rule_pack["valid_to"] else rule_pack["planning_projection"]["status"]
+    candidate_text = candidate.isoformat()
+    if rule_pack["valid_from"] <= candidate_text <= rule_pack["valid_to"]:
+        return "official_encoded_period"
+    projection = rule_pack["planning_projection"]
+    if projection["valid_from"] <= candidate_text <= projection["valid_to"]:
+        return projection["status"]
+    return "not_covered"
 
 
 def _revaluation_rate(inps: dict[str, Any], rule_pack: dict[str, Any]) -> Decimal:
