@@ -1078,6 +1078,50 @@
       "published_on": "2026-10-27",
       "verified_at": "2026-11-28",
       "source_status": "active"
+    },
+    {
+      "citation_id": "it.minlav.coefficienti-2027",
+      "title": "Decreto direttoriale del 16 ottobre 2026, coefficienti di trasformazione con decorrenza 2027",
+      "issuer": "Ministero del Lavoro e delle Politiche Sociali, di concerto con il Ministero dell’Economia e delle Finanze",
+      "source_type": "decree",
+      "authority_level": "implementing_regulation",
+      "url": "https://www.lavoro.gov.it/documenti-e-norme/normativa/decreto-direttoriale-16102026-coefficienti-trasformazione-montante",
+      "official_reference": "Decreto direttoriale 16 ottobre 2026; decorrenza 1 gennaio 2027",
+      "jurisdictions": [
+        "IT"
+      ],
+      "topics": [
+        "pensions",
+        "contributory_calculation",
+        "transformation_coefficients"
+      ],
+      "valid_from": "2027-01-01",
+      "valid_to": "2028-12-31",
+      "published_on": "2026-10-20",
+      "verified_at": "2027-01-01",
+      "source_status": "active"
+    },
+    {
+      "citation_id": "it.gazzetta.legge-2026-242.art1-comma29",
+      "title": "Legge 30 dicembre 2026, n. 242, art. 1 comma 29",
+      "issuer": "Repubblica Italiana",
+      "source_type": "legislation",
+      "authority_level": "primary_law",
+      "url": "https://www.gazzettaufficiale.it/eli/id/2026/12/30/26G00262/sg",
+      "official_reference": "Gazzetta Ufficiale n. 302 del 30 dicembre 2026, art. 1 comma 29; IRPEF per anno 2027",
+      "jurisdictions": [
+        "IT"
+      ],
+      "topics": [
+        "taxation",
+        "IRPEF",
+        "tax_year_2027"
+      ],
+      "valid_from": "2027-01-01",
+      "valid_to": "2027-12-31",
+      "published_on": "2026-12-30",
+      "verified_at": "2027-01-01",
+      "source_status": "active"
     }
   ],
   "documents": [
@@ -1121,13 +1165,15 @@
       "path": "taxation/irpef.md",
       "topics": [
         "taxation",
-        "irpef"
+        "IRPEF",
+        "tax_year_2027"
       ],
       "jurisdictions": [
         "IT"
       ],
       "citation_ids": [
-        "it.law.207-2024.irpef"
+        "it.law.207-2024.irpef",
+        "it.gazzetta.legge-2026-242.art1-comma29"
       ]
     },
     {
@@ -1873,6 +1919,21 @@
         "eu.regulation.2026-2359.ordinary-2026"
       ],
       "title": "Spanish ordinary2026 EU scenario amounts candidate contract v0.3"
+    },
+    {
+      "document_id": "knowledge.pensions.it-coefficients-2027",
+      "path": "pensions/italian-pension-coefficients-2027.md",
+      "topics": [
+        "pensions",
+        "contributory_calculation",
+        "transformation_coefficients"
+      ],
+      "jurisdictions": [
+        "IT"
+      ],
+      "citation_ids": [
+        "it.minlav.coefficienti-2027"
+      ]
     }
   ]
 }

@@ -29,3 +29,15 @@ I rule pack devono:
 ## Avvertenze operative
 
 La normativa fiscale puo' cambiare anche durante l'anno. Ogni modifica deve aggiornare prima questa nota, poi il rule pack, poi i test e infine l'integrazione engine. I risultati sono calcoli deterministici da regole versionate, non consulenza fiscale.
+
+## Periodo d'imposta 2027 — candidato da review
+
+La Legge 30 dicembre 2026, n. 242, art. 1, comma 29, inserisce per il solo anno 2027 il comma 5-bis nell'art. 11 del D.Lgs. 19 giugno 2026, n. 117 (Testo unico delle imposte sui redditi). Per il calcolo dell'imposta lorda nazionale, gli scaglioni applicabili sono:
+
+- fino a 28.000 euro: 23%;
+- oltre 28.000 e fino a 55.000 euro: 33%;
+- oltre 55.000 euro: 43%.
+
+La norma è stata pubblicata nella Gazzetta Ufficiale n. 302 del 30 dicembre 2026 ed è in vigore dal 1° gennaio 2027. Questo periodo resta distinto dal 2026, il cui limite superiore del secondo scaglione è 50.000 euro. Il perimetro del rule pack resta la sola IRPEF nazionale lorda su imponibile già determinato. Non calcola detrazioni, addizionali locali, crediti o conguagli.
+
+Fonte primaria: https://www.gazzettaufficiale.it/eli/id/2026/12/30/26G00262/sg — verificata il 2027-01-01. Rule pack candidato `it.irpef-national.2027.v1`, in attesa di review normativa indipendente prima dell'attivazione.

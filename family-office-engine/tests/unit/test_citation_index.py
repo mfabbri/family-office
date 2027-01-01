@@ -5,6 +5,7 @@ from pathlib import Path
 
 from family_office_engine.services.citation_index import (
     CitationIndexError,
+    _authority_rank,
     build_citation_index,
     search_citation_index,
 )
@@ -16,6 +17,19 @@ CATALOG_PATH = KNOWLEDGE_ROOT / "sources" / "citation-catalog.json"
 
 
 class CitationIndexTest(unittest.TestCase):
+    def test_supports_binding_implementing_regulation_authority(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            catalog_path = _write_catalog(root)
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+            catalog["citations"][0]["authority_level"] = "implementing_regulation"
+            catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
+
+            index = build_citation_index(catalog_path, root, as_of_date="2026-06-01")
+
+            self.assertEqual(index["citations"][0]["authority_level"], "implementing_regulation")
+            self.assertGreater(_authority_rank("implementing_regulation"), _authority_rank("official_guidance"))
+
     def test_builds_real_public_corpus_with_explicit_gaps_and_contracts(self):
         first = build_citation_index(
             CATALOG_PATH,
@@ -33,7 +47,7 @@ class CitationIndexTest(unittest.TestCase):
         self.assertEqual(first["schema_version"], "citation-index/v1")
         self.assertEqual(first["status"], "complete_with_gaps")
         self.assertGreaterEqual(first["summary"]["citation_count"], 10)
-        self.assertEqual(first["summary"]["knowledge_document_count"], 40)
+        self.assertEqual(first["summary"]["knowledge_document_count"], 41)
         self.assertGreaterEqual(first["summary"]["contract_count"], 15)
         self.assertEqual(
             first["reproducibility"]["content_hash"],

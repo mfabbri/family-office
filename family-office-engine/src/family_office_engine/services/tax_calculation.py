@@ -31,7 +31,16 @@ def calculate_tax(
     result: dict[str, Any] | None = None
     status = "complete"
 
-    if rule_pack["jurisdiction"] != jurisdiction:
+    if str(rule_pack.get("status", "")).startswith("candidate_"):
+        status = "blocked_unapproved_rule_pack"
+        data_gaps.append(
+            {
+                "code": "tax_rule_pack_not_approved",
+                "message": "Candidate tax rule packs cannot be used by the calculation entry point before approval.",
+                "rule_pack_id": rule_pack["rule_pack_id"],
+            }
+        )
+    elif rule_pack["jurisdiction"] != jurisdiction:
         status = "blocked_missing_rule"
         data_gaps.append(
             {
